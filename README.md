@@ -1,5 +1,3 @@
-# Ayudantías · Econometría Aplicada I
-
 Ayudantías de Econometría Aplicada I (MAE Weekend, FEN, Universidad de Chile). 
 
 | # | Tema | Documento | Código |
