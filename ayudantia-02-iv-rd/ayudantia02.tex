@@ -1,0 +1,385 @@
+\documentclass[12pt]{article}
+\usepackage{ayudantia} % [sinrespuestas] para imprimir solo el enunciado
+\newcommand{\tachado}[1]{{\sbox2{#1}\rlap{\rule[0.5ex]{\wd2}{0.4pt}}\usebox2}}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+
+\begin{document}
+
+\encabezado{STA 633: Econometría Aplicada I}{Ayudantía 2}{}
+
+\begin{enumerate}
+
+    \item \textbf{Comentes verdadero, falso o incierto.}
+
+    \begin{enumerate}
+
+        \item Se quiere estimar el efecto $\tau$ de un tratamiento $T$ sobre un resultado $Y$ con el modelo $Y_i = \alpha + \tau T_i + u_i$, donde $u$ es el error y $T$ es endógeno. Se propone estimarlo por MC2E con un instrumento $Z$, cuya primera etapa es $T_i = \pi_0 + \pi_1 Z_i + \eta_i$. Al estimar la primera etapa se obtiene un estadístico $F$ de 80, por lo tanto el instrumento es válido.
+
+        \begin{respuesta}
+            Falso. La relevancia es una condición necesaria, pero no suficiente, para que un instrumento sea válido. Un $F$ alto muestra que el instrumento $Z$ es relevante, es decir, que mueve a $T$. Un valor de 80 es alto según Stock y Yogo (2005). Sin argumentos de que el instrumento cumpla exogeneidad, es decir, que $Z$ no esté relacionado con los otros determinantes de $Y$ y que solo lo afecte a través de $T$, no se puede afirmar que el instrumento es válido.
+
+            El estimador de IV converge a
+            \[
+                \hat\tau_{IV} \xrightarrow{\;p\;} \frac{\Cov(Z,Y)}{\Cov(Z,T)} = \frac{\tau\Cov(Z,T)+\Cov(Z,u)}{\Cov(Z,T)} = \tau + \frac{\Cov(Z,u)}{\Cov(Z,T)}.
+            \]
+            \begin{itemize}
+                \item Relevancia, $\Cov(Z,T)\neq 0$. Se puede testear con la primera etapa.
+                \item Exogeneidad, $\Cov(Z,u)=0$. No se puede testear directamente, porque $u$ no se observa. Se defiende con el contexto y con cómo se asignó $Z$.
+            \end{itemize}
+        \end{respuesta}
+
+        \item El $F$ de la primera etapa es 2, pero la estimación de IV es muy grande. Por lo tanto, el efecto del tratamiento es importante.
+
+        \begin{respuesta}
+            Falso. El estimador de IV es una fracción, y un $F$ muy chico indica que el denominador está cerca de cero en relación con su ruido. Dividir por un número casi cero puede hacer explotar la estimación, aunque el efecto verdadero sea chico.
+
+            Los dos coeficientes que forman la fracción salen de dos regresiones sobre el instrumento.
+            \begin{itemize}
+                \item Primera etapa, $T_i = \pi_0 + \pi_1 Z_i + \eta_i$. El coeficiente $\pi_1$ mide cuánto cambia el tratamiento con el instrumento.
+                \item Forma reducida, $Y_i = \rho_0 + \rho Z_i + \nu_i$. El coeficiente $\rho$ mide cuánto cambia el resultado con el instrumento.
+            \end{itemize}
+            \[
+                \hat\tau_{IV} = \frac{\widehat{\Cov}(Z,Y)}{\widehat{\Cov}(Z,T)} = \frac{\text{forma reducida}}{\text{primera etapa}} = \frac{\hat\rho}{\hat\pi_1}.
+            \]
+            Con $F=2$, hay muy poca covarianza entre el instrumento y el tratamiento, y esa covarianza es la que divide en la fracción.
+        \end{respuesta}
+
+        \item MC2E estima el efecto promedio del tratamiento sobre los tratados.
+
+        \begin{respuesta}
+            Incierto/Falso. MC2E estima el efecto en las personas a las que el instrumento les mueve la aguja, los compliers. Si les toca, se tratan, y si no les toca, no se tratan. En general son solo una parte de los tratados.
+
+            Pensemos en un sorteo de becas para un curso de capacitación. Ganar la beca es el instrumento y hacer el curso es el tratamiento. No todos reaccionan igual al sorteo, y los tipos salen de dos preguntas. ¿Haría el curso si gana la beca? ¿Y si no la gana?
+
+            {\color{black}\tabla{Tabla 1. Cuatro tipos de personas}
+                {\input{output/tablas/c_tipos.tex}}
+                {Los defiers están tachados porque monotonicidad supone que no existen.}}
+
+            Nos importan los compliers porque son los únicos con un buen contrafactual. Los que ganaron la beca hicieron el curso y los que la perdieron no, y como eso lo decidió el sorteo, unos muestran qué les habría pasado a los otros. Con los demás esa comparación no existe, porque los always takers hacen el curso ganen o pierdan y los never takers no lo hacen nunca.
+
+            Por eso MC2E no es, en general, el efecto en los tratados. Entre quienes hicieron el curso también hay always takers, y sobre ellos el sorteo no dice nada.
+        \end{respuesta}
+
+        \item Para estimar por MC2E, una persona corre la primera etapa, guarda el tratamiento predicho y luego corre MCO de $Y$ sobre esa predicción. Como obtiene el mismo coeficiente que con \texttt{ivregress 2sls}, también puede usar los errores estándar de esa segunda regresión.
+
+        \begin{respuesta}
+            Falso. El coeficiente es el mismo, pero los errores estándar de la segunda regresión son incorrectos. Esa regresión trata al tratamiento predicho como si fuera un dato, sin considerar que viene de una primera etapa.
+
+            El problema está en los residuos, con los que se calcula el error estándar. Deben medirse con el tratamiento observado, y al hacer las etapas por separado se miden con el predicho. Así se mezcla el error del modelo con la parte del tratamiento que la primera etapa no explica.
+
+            El error estándar puede quedar mal en ambas direcciones. Por eso conviene estimar todo en un solo paso con \texttt{ivregress 2sls}, que usa los residuos correctos.
+        \end{respuesta}
+
+        \item Defina qué es un kernel y explique cómo cambia la estimación del efecto en una RD según cuál se use. ¿Por qué se dice que este método es semiparamétrico?
+
+        \begin{respuesta}
+            Un kernel es una función que le da un peso a cada observación según qué tan lejos está del corte $c$. El ancho de banda $h$ decide quiénes entran en la estimación, y el kernel decide cuánto cuenta cada uno. Dos de los más usados son:
+            \begin{itemize}
+                \item Uniforme. Todas las observaciones a menos de $h$ del corte pesan lo mismo. Equivale a correr MCO solo con ellas.
+                \item Triangular. El peso es máximo en el corte y baja en línea recta hasta llegar a cero a distancia $h$. Con $h=10$, un hogar a 2 puntos del corte pesa 0.8 y uno a 8 puntos pesa 0.2.
+            \end{itemize}
+
+            La diferencia entre paramétrico y no paramétrico está en si imponemos una forma o dejamos que los datos la muestren. Un método paramétrico supone de antemano la forma de la relación entre $X$ e $Y$, por ejemplo una recta para toda la muestra, y solo estima sus parámetros. Uno no paramétrico no supone esa forma, la estima a partir de los datos.
+
+            La RD tiene algo de ambos. Impone una recta a cada lado, pero solo cerca del corte. Para el resto de los valores de $X$ no supone nada.
+
+            La misma diferencia se ve al pasar de un histograma a una densidad. Si imponemos una normal, la curva tiene un solo peak aunque los datos tengan dos. Con un kernel no imponemos la forma. En cada punto se cuentan los hogares cercanos, ponderados según su distancia, y la curva sigue a los datos. El uniforme da una curva más dentada, porque cada hogar entra o sale de golpe, y el triangular una más suave.
+
+            {\color{black}\tabla{Figura 1. Del histograma a la densidad}
+                {\input{output/figuras/f1_kernel.tex}}
+                {Datos simulados, 200 hogares. Los dos kernels usan $h=8$. Las barras son el mismo histograma en los cuatro gráficos.}}
+        \end{respuesta}
+
+        \item Los beneficiarios de un programa focalizado son más pobres que los no beneficiarios. Por lo tanto, una RD que usa el puntaje de focalización está sesgada.
+
+        \begin{respuesta}
+            Falso. RD no requiere que tratados y controles sean iguales en promedio, ni que el puntaje $X$ no afecte a $Y$. Requiere que, sin el programa, nada salte justo en el corte. Un hogar apenas bajo el corte y otro apenas sobre él tienen casi la misma pobreza, y solo el primero recibe el programa.
+
+            Si se trata a quienes están bajo el corte $c$, el efecto es
+            \[
+                \tau_{SRD}=\lim_{x\uparrow c}\mathbb{E}[Y_i\mid X_i=x]-\lim_{x\downarrow c}\mathbb{E}[Y_i\mid X_i=x]=\mathbb{E}[Y_{1i}-Y_{0i}\mid X_i=c].
+            \]
+            Los supuestos que requiere una RD son los siguientes.
+            \begin{itemize}
+                \item \textbf{Salto en el tratamiento.} La probabilidad de tratarse salta en $c$. En sharp pasa de 0 a 1 y en fuzzy salta menos. Se revisa con el gráfico de $T$ contra $X$.
+                \item \textbf{Continuidad.} $\mathbb{E}[Y_{0i}\mid X_i=x]$ y $\mathbb{E}[Y_{1i}\mid X_i=x]$ son continuas en $c$. Falla si alguien elige con precisión de qué lado queda, o si otro programa usa el mismo corte. No se testea directamente. Se revisan densidad, covariables y cortes placebo.
+            \end{itemize}
+        \end{respuesta}
+
+        \item En una RD, mientras más cerca del corte estén las observaciones que usamos, mejor es la estimación. Por lo tanto, conviene el ancho de banda más chico posible.
+
+        \begin{respuesta}
+            Falso. Al elegir el ancho de banda $h$ hay dos cosas que queremos y que se oponen.
+            \begin{itemize}
+                \item \textbf{Unidades comparables.} Muy cerca del corte, los hogares de ambos lados son casi iguales. Al alejarnos se parecen menos, y dependemos de que la recta describa bien la relación entre $X$ e $Y$. Si la relación es curva, la recta llega mal al corte y hay \textbf{sesgo}.
+                \item \textbf{Cantidad de unidades.} Muy cerca del corte hay pocos hogares. Unos pocos casos atípicos bastan para mover la estimación, y hay mucha \textbf{varianza}.
+            \end{itemize}
+
+            El ancho de banda óptimo busca el punto intermedio que minimiza
+            \[
+                \text{ECM}(h)=\text{sesgo}(h)^2+\text{varianza}(h).
+            \]
+            Ese punto también depende del kernel que se use. Los tres más comunes son el triangular, el uniforme y el de Epanechnikov.
+        \end{respuesta}
+
+        \item Defina el test de densidad e indique cuál es su hipótesis nula. Si el test no rechaza, ¿se puede decir que no hubo manipulación del puntaje?
+
+        \begin{respuesta}
+            El test de densidad compara cuántas observaciones hay justo a cada lado del corte. Sirve para detectar manipulación del puntaje. Si nadie puede elegir de qué lado queda, el número de hogares debería cambiar de forma suave al cruzar el corte.
+
+            La hipótesis nula es que la densidad de $X$ es continua en el corte, es decir, que no hay salto. Si el test no rechaza, no se puede decir que no hubo manipulación, puesto que no rechazar la nula significa que no encontramos evidencia de un salto, y eso puede pasar aunque haya manipulación, por dos razones.
+            \begin{itemize}
+                \item \textbf{Falta de poder.} Con pocas observaciones cerca del corte, el test puede no detectar un salto que sí existe. Es un error tipo II, no rechazar una hipótesis nula que es falsa.
+                \item \textbf{Movimientos que se compensan.} Si algunos hogares bajan su puntaje para entrar y a otros se los suben para dejarlos fuera, el número a cada lado puede quedar igual.
+            \end{itemize}
+
+            Por eso el test se acompaña con otras pruebas y con el contexto.
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \item \textbf{Empírico 1. Instituciones y desarrollo.} Acemoglu, Johnson y Robinson (2001) estudian por qué unos países son mucho más ricos que otros. Proponen que una causa fundamental son las instituciones, por ejemplo, qué tan protegida está la propiedad privada. Por esta agenda recibieron el Premio Nobel de Economía en 2024.
+
+    El problema es que no basta con comparar países con buenas y malas instituciones. Los países ricos pueden pagar mejores instituciones (causalidad simultánea), y hay otros factores que afectan a ambas cosas (variables omitidas). En los dos casos hay endogeneidad. Por eso los autores usan como instrumento la mortalidad que enfrentaban los colonos europeos. Donde morían pocos, los colonos se quedaron a vivir y crearon instituciones que protegían la propiedad, mientras que en los lugares donde morían muchos armaron instituciones para extraer recursos. Según los autores, esas instituciones persistieron hasta hoy.
+
+    La muestra son 64 excolonias. El resultado $Y$ es el logaritmo del PIB per cápita en 1995. El tratamiento $T$ es un índice de protección contra la expropiación, de 0 a 10, donde más es mejor. El instrumento $Z$ es el logaritmo de la mortalidad de los colonos.
+
+    \tabla{Tabla 2. Efecto de las instituciones sobre el PIB per cápita}
+        {\input{output/tablas/e1_ajr.tex}}
+        {Fuente: Acemoglu, Johnson y Robinson (2001), Tabla 4, columnas 1, 2, 3 y 7. Errores estándar entre paréntesis. La columna (3) excluye a Estados Unidos, Canadá, Australia y Nueva Zelanda. El $F$ no aparece en el paper. Se calcula como el cuadrado del coeficiente de la primera etapa dividido por su error estándar.}
+
+    \begin{enumerate}
+
+        \item Interprete los tres coeficientes de la columna (1).
+
+        \begin{respuesta}
+            \begin{itemize}
+                \item En la primera etapa, si la mortalidad de los colonos se duplica, el índice de protección baja en promedio 0.42 puntos ($0.61\times\ln 2$). El signo es el que uno esperaría según la teoría.
+                \item En MC2E, un punto más de protección aumenta el logaritmo del PIB per cápita en 0.94, lo que equivale a multiplicar el PIB per cápita por 2.6.
+                \item En MCO, esa misma diferencia de un punto se asocia con 0.52 más, cerca de la mitad.
+            \end{itemize}
+
+            Uno esperaría que MCO exagerara el efecto, porque los países ricos pueden pagar mejores instituciones. Pasa lo contrario, y los autores lo atribuyen al error de medición. Parte de las diferencias en el índice son solo error y no se reflejan en el PIB, y eso acerca el coeficiente de MCO a cero (sesgo de atenuación). MC2E lo corrige si la mortalidad no está relacionada con ese error.
+        \end{respuesta}
+
+        \item ¿Se cumple el supuesto de relevancia? Use la primera etapa de las cuatro columnas.
+
+        \begin{respuesta}
+            En la columna (1) sí. La mortalidad predice las instituciones con el signo esperado y explica 27\,\% de su variación, con un $F$ de 22 que supera la regla de 10.
+
+            En las otras columnas ya no es tan claro. El $F$ baja a 13.3 al controlar por latitud, a 9.0 sin Estados Unidos, Canadá, Australia y Nueva Zelanda, y a 6.4 al comparar países de un mismo continente. Esto último pasa porque parte de la relación viene de diferencias entre continentes, y dentro de cada uno queda menos variación para estimar el efecto.
+        \end{respuesta}
+
+        \item ¿Qué tendría que ocurrir para que la mortalidad de los colonos sea un instrumento exógeno y cumpla exclusión? Dé un ejemplo en que no se cumpla.
+
+        \begin{respuesta}
+            La mortalidad de hace más de 100 años no debe estar relacionada con otros determinantes del PIB actual, y solo debe afectarlo a través de las instituciones. No hay un test directo de esto, pero uno puede pensar en casos en que fallaría.
+            \begin{itemize}
+                \item Donde morían más colonos puede haber más malaria hoy. Si la malaria reduce la productividad, la mortalidad se relaciona con el PIB por otra vía. Los autores responden que la malaria y la fiebre amarilla mataban sobre todo a los europeos, porque los adultos locales tenían inmunidad. Además, cuando controlan por malaria el efecto baja de 0.94 a 0.69, pero sigue siendo significativo.
+                \item Los colonos que se asentaron también llevaron educación, tecnología y redes de comercio. Si eso afecta al PIB actual, no todo el efecto pasa por las instituciones.
+            \end{itemize}
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \medskip
+    \textbf{El comentario de Albouy.} Once años después, Albouy (2012) revisó cómo se construyeron los datos de mortalidad y planteó dos críticas.
+    \begin{itemize}
+        \item Muchos datos son prestados, porque solo 28 de los 64 países tienen una tasa medida en su propio territorio, y a los otros 36 se les asignó la de otro país que se supuso parecido.
+        \item Los datos no son comparables entre sí. La mayoría de las tasas son de soldados, algunos en cuarteles y otros en campaña, donde según Albouy las enfermedades mataban mucho más. En unos pocos países son de trabajadores africanos trasladados a la fuerza. Y las tasas de campaña se usaron más en países que hoy son pobres y tienen peores instituciones.
+    \end{itemize}
+
+    \tabla{Tabla 3. Primera etapa al corregir los datos de mortalidad}
+        {\input{output/tablas/e1_albouy.tex}}
+        {Fuente: Albouy (2012), Tabla 2, paneles A a D, columnas 1 y 4. Efecto de la mortalidad (en logaritmo) en el índice de protección. Errores estándar robustos entre paréntesis, con cluster por tasa de mortalidad compartida en las filas de 64 países. Tipo de dato son dos indicadores, soldados en campaña y trabajadores. El $F$ se calcula igual que en la Tabla 2.}
+
+    \begin{enumerate}[resume]
+
+        \item Los autores originales reconocen que la mortalidad está medida con error, pero dicen que eso no invalida el instrumento. ¿Cuándo tienen razón? ¿Por qué Albouy dice que este no es el caso?
+
+        \begin{respuesta}
+            Hay error de medición cuando el dato que observamos es distinto del valor verdadero. Si el error es al azar, es decir, no está relacionado con el valor verdadero, con las otras variables ni con $u$, su efecto depende de dónde esté.
+            \begin{itemize}
+                \item Primera etapa: $T = \pi_0 + \pi_1 Z + \eta$
+                \item Segunda etapa: $Y = \alpha + \tau \hat T + u$
+            \end{itemize}
+
+            Entonces, el error:
+            \begin{itemize}
+                \item Si está en $Y$, la dependiente, no sesga el coeficiente y solo aumenta los errores estándar.
+                \item Si está en $T$, la independiente, acerca el coeficiente de MCO a cero, como en (a).
+                \item Si está en $Z$, el instrumento, acerca $\pi_1$ a cero y debilita la primera etapa, pero MC2E sigue siendo consistente.
+            \end{itemize}
+
+            La mortalidad es el instrumento, así que los autores tienen razón si su error es al azar.
+
+            Albouy dice que no lo es. Los datos de campaña inflan la mortalidad, y se usaron más en países pobres y con peores instituciones. Eso hace que la primera etapa parezca más fuerte de lo que es. Además, el error queda relacionado con otros determinantes del PIB y falla la exogeneidad.
+        \end{respuesta}
+
+        \item Según la Tabla 3, ¿tiene razón Albouy en que la primera etapa no es robusta? ¿Se puede concluir que las instituciones no importan para el desarrollo?
+
+        \begin{respuesta}
+            Albouy tiene buenos argumentos sobre la primera etapa, aunque no son definitivos. A su favor:
+            \begin{itemize}
+                \item El $F$ baja solo con corregir los errores estándar.
+                \item Con ambas correcciones, el instrumento es débil ($F$ de 2.5).
+            \end{itemize}
+
+            En su contra, los autores responden (Acemoglu, Johnson y Robinson, 2012):
+            \begin{itemize}
+                \item Otras fuentes de la época respaldan los datos prestados, así que no hay razón para botar 36 países.
+                \item La clasificación de los datos de campaña es discutible.
+                \item En la muestra de 28 países, los resultados de Albouy dependen en gran parte de un solo país atípico, Gambia.
+            \end{itemize}
+
+            No se puede concluir que las instituciones no importan. Si Albouy tiene razón, el instrumento es débil y con estos datos no se puede estimar bien el efecto, pero eso no quiere decir que sea cero.
+
+            \textbf{Más allá de este caso, lo importante es que en investigación las decisiones que uno toma tienen consecuencias. No siempre hay un libro de texto que diga cuál es la mejor, pero discusiones como esta ayudan a robustecer el área de estudio.}
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \item \textbf{Empírico 2. El CAE y la universidad.} Bucarey, Contreras y Muñoz (2020) estudian si a un estudiante le conviene endeudarse con el CAE para ir a la universidad. La condición para acceder al CAE en esos años era promediar al menos 475 puntos entre las PSU de matemáticas y lenguaje. Con ese puntaje se podía usar en una universidad, un IP o un CFT. Quienes no llegaban a 475, pero tenían un NEM sobre 5.27, podían usarlo solo en un IP o CFT.
+
+    La muestra son estudiantes que egresaron del colegio en 2007 y 2008, dieron la PSU y completaron el FUAS, el formulario con que se postula al CAE y a las becas. Se les sigue hasta nueve años después de egresar.
+
+    El puntaje $X$ es el promedio de matemáticas y lenguaje en el primer intento, y el corte es $c=475$. El tratamiento $T$ vale 1 si el estudiante usó alguna vez el CAE en una universidad.
+
+    La Figura 2 muestra el uso del CAE y el salario en torno al corte.
+
+    \tabla{Figura 2. Uso del CAE y salario según el puntaje}
+        {\input{output/figuras/f2_cae.tex}}
+        {Fuente: puntos extraídos de las Figuras 3B y 11 de Bucarey, Contreras y Muñoz (2020), versión preliminar. Cada punto es un promedio en intervalos de 10 puntos de puntaje (izquierda) y 2 puntos (derecha). La línea punteada es el corte. Las curvas de la derecha son el ajuste local de los autores. El uso del CAE incluye solo a quienes completaron el FUAS, y el salario, solo a quienes trabajan. El eje del salario no parte en cero.}
+
+    \begin{enumerate}
+
+        \item Bajo el corte, un 23\,\% de los estudiantes usó alguna vez el CAE en una universidad. ¿El diseño es sharp o fuzzy?
+
+        \begin{respuesta}
+            Es fuzzy. Si fuera sharp, nadie bajo el corte usaría el CAE y todos los que lo superan lo usarían. Acá la probabilidad salta en 475, pero no de 0 a 1. Algunos estudiantes bajo el corte igual lo usan, porque repiten la PSU o lo piden desde segundo año, y muchos de los que superan el corte no lo usan.
+
+            Como superar el corte aumenta la probabilidad de usar el CAE, se puede ocupar como instrumento.
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \medskip
+    Los autores usan como instrumento $Z$ haber superado el corte en el primer intento, es decir, ser elegible.
+
+    \begin{enumerate}[resume]
+
+        \item ¿Qué significa el supuesto de continuidad en este caso? ¿Por qué es razonable y qué haría que no se cumpliera?
+
+        \begin{respuesta}
+            Si el CAE no existiera, a los estudiantes con 474 puntos les iría en promedio igual que a los que sacaron 476. En 475 solo cambia la elegibilidad.
+
+            Parece razonable, porque nadie controla su puntaje con tanta precisión y sacar 474 o 476 es en buena parte suerte.
+
+            Dejaría de cumplirse si $X$ fuera el mejor puntaje entre todos los intentos. Los estudiantes más motivados o con más recursos repetirían la PSU hasta pasar los 475, y los que quedan justo sobre el corte ya no serían comparables con los que quedan justo abajo. Usar el primer intento, como hacen los autores, evita ese problema.
+
+            No hay un test directo del supuesto. Lo que se puede revisar es que no se acumulen estudiantes justo sobre el corte y que los dos grupos se parezcan en notas, tipo de colegio y educación de los padres. En el paper ocurre así.
+        \end{respuesta}
+
+        \item Para usar $Z$ como instrumento se necesitan además relevancia y exclusión. ¿Se cumplen?
+
+        \begin{respuesta}
+            La relevancia se cumple. En la Figura 2 se ve que el uso del CAE salta en el corte.
+
+            La exclusión no se puede comprobar con los datos. Exige que superar los 475 puntos afecte el salario solo porque permite usar el CAE en una universidad. Si las becas para la universidad también partieran en 475, no se podría separar el efecto del CAE del efecto de la beca. Con las becas ese problema no existe, porque pedían 550 puntos.
+
+            Queda una duda con los IP y CFT, donde el CAE también se puede usar con 475 puntos. A quienes tienen un NEM sobre 5.27 no les cambia nada, porque ya podían. Pero alguien con un NEM menor podría estudiar en un IP gracias a que superó el corte, y eso cambiaría su salario sin que haya usado el CAE en una universidad.
+        \end{respuesta}
+
+        \item ¿Qué dice la monotonicidad en este caso? ¿Quién sería un defier? Si se cumplen todos los supuestos, ¿para quién es el efecto estimado?
+
+        \begin{respuesta}
+            Que nadie deja de usar el CAE en una universidad por haber superado el corte.
+
+            Un defier sería alguien que se matricula en un IP si supera el corte, pero que al no superarlo repite la PSU, sube su puntaje y termina en la universidad con el CAE. Puede haber casos así, pero deberían ser pocos, porque ser elegible solo agrega una opción.
+
+            El efecto es para los compliers con puntajes cercanos a 475, los que usan el CAE en una universidad solo si superan el corte. Con esto no sabemos qué pasaría con estudiantes de puntajes mucho más altos o con los que lo usarían de todas formas.
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \item \textbf{Ejercicios propuestos.}
+
+    \begin{enumerate}
+
+        \item Considera el modelo $Y = \alpha + \tau T + u$ y un instrumento $Z$ con $\Cov(Z,T)\neq 0$.
+        \begin{enumerate}[label=\arabic*.]
+            \item Supón que $\Cov(Z,u)=0$. Reemplaza $Y$ en $\Cov(Z,Y)$ y muestra que $\tau = \Cov(Z,Y)/\Cov(Z,T)$. Indica dónde usas cada supuesto.
+            \item Escribe el estimador de IV con covarianzas muestrales y muestra que converge en probabilidad a $\tau$.
+            \item Ahora supón que $\Cov(Z,u)\neq 0$. Muestra a qué converge el estimador y llega a la expresión del comente (a).
+        \end{enumerate}
+
+        \begin{respuesta}
+            \begin{enumerate}[label=\arabic*.]
+                \item Se reemplaza $Y$ por el modelo:
+                \[ \Cov(Z,Y) = \Cov(Z,\, \alpha + \tau T + u) \]
+                La covarianza de una suma es la suma de las covarianzas, y $\tau$ sale por ser constante:
+                \[ \Cov(Z,Y) = \Cov(Z,\alpha) + \tau\Cov(Z,T) + \Cov(Z,u) \]
+                Como $\alpha$ es constante, $\Cov(Z,\alpha)=0$. Por exogeneidad, $\Cov(Z,u)=0$. Queda:
+                \[ \Cov(Z,Y) = \tau\Cov(Z,T) \]
+                Por relevancia, $\Cov(Z,T)\neq 0$ y se puede dividir:
+                \[ \tau = \frac{\Cov(Z,Y)}{\Cov(Z,T)} \]
+
+                \item Sea $\Cov_n$ la covarianza muestral, por ejemplo $\Cov_n(Z,Y) = \frac{1}{n}\sum_i (Z_i-\bar Z)(Y_i-\bar Y)$. El estimador es:
+                \[ \hat\tau = \frac{\Cov_n(Z,Y)}{\Cov_n(Z,T)} \]
+                Al restar el promedio al modelo, $\alpha$ se cancela:
+                \[ Y_i - \bar Y = \tau(T_i-\bar T) + (u_i-\bar u) \]
+                Se reemplaza en el numerador:
+                \[ \Cov_n(Z,Y) = \tau\Cov_n(Z,T) + \Cov_n(Z,u) \]
+                Se divide por $\Cov_n(Z,T)$:
+                \[ \hat\tau = \tau + \frac{\Cov_n(Z,u)}{\Cov_n(Z,T)} \]
+                Por la ley de los grandes números, cada covarianza muestral converge a la poblacional. El numerador converge a $\Cov(Z,u)=0$ y el denominador a $\Cov(Z,T)\neq 0$. Entonces:
+                \[ \hat\tau \xrightarrow{\;p\;} \tau + \frac{0}{\Cov(Z,T)} = \tau \]
+
+                \item La expresión del punto 2 no usa exogeneidad hasta el último paso, así que sigue siendo válida:
+                \[ \hat\tau = \tau + \frac{\Cov_n(Z,u)}{\Cov_n(Z,T)} \]
+                Ahora el numerador converge a $\Cov(Z,u)\neq 0$, y el límite es:
+                \[ \hat\tau \xrightarrow{\;p\;} \tau + \frac{\Cov(Z,u)}{\Cov(Z,T)} \]
+                El segundo término no desaparece aunque crezca la muestra, así que el estimador es inconsistente. Mientras más cerca de cero esté $\Cov(Z,T)$, más grande es ese término.
+            \end{enumerate}
+        \end{respuesta}
+
+        \item Considera el modelo $Y = \alpha + \tau T + u$ con $\Cov(T,u)=0$, de modo que MCO es consistente si no hay error de medición. Sea $e$ un error de medición al azar, con media cero y no correlacionado con $T$ ni con $u$.
+        \begin{enumerate}[label=\arabic*.]
+            \item Supón que en vez de $Y$ observas $Y^* = Y + e$. Muestra que MCO de $Y^*$ sobre $T$ converge a $\tau$. ¿Qué pasa con los errores estándar?
+            \item Supón que en vez de $T$ observas $T^* = T + e$. Muestra a qué converge MCO de $Y$ sobre $T^*$ y explica por qué el coeficiente se acerca a cero.
+        \end{enumerate}
+
+        \begin{respuesta}
+            \begin{enumerate}[label=\arabic*.]
+                \item Se suma $e$ a ambos lados del modelo:
+                \[ Y^* = \alpha + \tau T + (u + e) \]
+                MCO converge a $\Cov(T,Y^*)/\Var(T)$. Se desarrolla el numerador:
+                \[ \Cov(T,Y^*) = \Cov(T,\alpha) + \tau\Cov(T,T) + \Cov(T,u) + \Cov(T,e) \]
+                El primer término es cero porque $\alpha$ es constante, y los dos últimos lo son por los supuestos. Como $\Cov(T,T)=\Var(T)$, queda:
+                \[ \Cov(T,Y^*) = \tau\Var(T) \]
+                Al dividir por $\Var(T)$, MCO converge a $\tau$. Para los errores estándar, la varianza del nuevo error es:
+                \[ \Var(u+e) = \Var(u) + \Var(e) + 2\Cov(u,e) = \Var(u) + \Var(e) \]
+                Con homocedasticidad, la varianza del estimador es aproximadamente:
+                \[ \Var(\hat\tau) \approx \frac{\Var(u)+\Var(e)}{n\Var(T)} \]
+                Es mayor que sin error de medición, así que los errores estándar aumentan.
+
+                \item MCO converge a $\Cov(T^*,Y)/\Var(T^*)$. Se reemplazan $T^*$ e $Y$ en el numerador:
+                \[ \Cov(T^*,Y) = \Cov(T+e,\, \alpha+\tau T+u) \]
+                Se separan los términos, sin $\alpha$ porque es constante:
+                \[ \Cov(T^*,Y) = \tau\Var(T) + \Cov(T,u) + \tau\Cov(e,T) + \Cov(e,u) \]
+                Las tres covarianzas son cero por los supuestos:
+                \[ \Cov(T^*,Y) = \tau\Var(T) \]
+                El denominador es:
+                \[ \Var(T^*) = \Var(T) + \Var(e) + 2\Cov(T,e) = \Var(T) + \Var(e) \]
+                Al dividir, MCO converge a:
+                \[ \tau\,\frac{\Var(T)}{\Var(T)+\Var(e)} \]
+                Si $\Var(e)>0$, la fracción está entre 0 y 1, así que el coeficiente se acerca a cero sin cambiar de signo. Mientras más error, más se acerca.
+            \end{enumerate}
+        \end{respuesta}
+
+    \end{enumerate}
+
+\end{enumerate}
+
+\end{document}

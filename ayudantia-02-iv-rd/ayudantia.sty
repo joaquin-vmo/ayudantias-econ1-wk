@@ -1,0 +1,56 @@
+\ProvidesPackage{ayudantia}
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[letterpaper, textwidth=401pt, hcentering, top=72pt, bottom=90pt]{geometry}
+\RequirePackage[english, spanish, es-nodecimaldot, es-noshorthands, es-nolists]{babel}
+\RequirePackage{amsmath, amssymb, bm}
+\RequirePackage{booktabs, multirow}
+\RequirePackage{istgame} % carga tikz, xcolor y graphicx
+\RequirePackage{enumitem}
+
+\linespread{1.5}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlist[enumerate,1]{label=\arabic*., leftmargin=*}
+\setlist[enumerate,2]{label=(\alph*), leftmargin=*}
+
+\newif\ifrespuestas \respuestastrue
+\DeclareOption{sinrespuestas}{\respuestasfalse}
+\ProcessOptions\relax
+\newsavebox{\descarte}
+\ifrespuestas
+  \newenvironment{respuesta}{\par\color{blue}\setlength{\parskip}{6pt}\textbf{Respuesta.} }{\par}
+\else
+  \newenvironment{respuesta}{\begin{lrbox}{\descarte}\begin{minipage}{\linewidth}}{\end{minipage}\end{lrbox}}
+\fi
+
+\newcommand{\encabezado}[3]{%
+  #1\par
+  \vspace{2em}
+  \begin{center}
+  #2
+  \end{center}
+  \vspace{3em}
+  \if\relax\detokenize{#3}\relax\else
+    \textit{#3}\par
+    \vspace{1em}
+  \fi
+}
+
+% \tabla{titulo}{contenido}{notas}
+\newcommand{\tabla}[3]{%
+  \par\medskip
+  \begin{center}
+    \begin{minipage}{\linewidth}
+      \linespread{1}\selectfont\centering
+      #1\par\smallskip
+      \sbox0{\small #2}%
+      \ifdim\wd0>\linewidth\resizebox{\linewidth}{!}{\usebox0}\else\usebox0\fi\par\smallskip
+      \begin{minipage}{0.92\linewidth}
+        \footnotesize\textit{Notas.} #3
+      \end{minipage}
+    \end{minipage}
+  \end{center}
+  \medskip
+}
+\newcommand{\estrellas}{$^{***}p<0.01$, $^{**}p<0.05$, $^{*}p<0.1$.}
