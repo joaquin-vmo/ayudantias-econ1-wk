@@ -139,7 +139,97 @@
 
     \end{enumerate}
 
-    \item \textbf{Empírico 1. Instituciones y desarrollo.} Acemoglu, Johnson y Robinson (2001) estudian por qué unos países son mucho más ricos que otros. Proponen que una causa fundamental son las instituciones, por ejemplo, qué tan protegida está la propiedad privada. Por esta agenda recibieron el Premio Nobel de Economía en 2024.
+    \item \textbf{Práctica en Stata.} El código completo está en \texttt{Stata/01\_practica.do}.
+
+    \textbf{MC2E.} La base \texttt{hsng2} tiene datos de 50 estados de EE.UU., con el arriendo mensual (\texttt{rent}), el valor de la vivienda (\texttt{hsngval}), el ingreso familiar (\texttt{faminc}) y el porcentaje de población urbana (\texttt{pcturban}).
+
+{\linespread{1.1}\small
+\begin{verbatim}
+webuse hsng2, clear
+ivregress 2sls rent pcturban (hsngval = faminc), first vce(robust)
+estat firststage
+regress rent hsngval pcturban, vce(robust)
+\end{verbatim}
+}
+
+    \begin{enumerate}
+
+        \item Revise \texttt{help ivregress}. ¿Cuál es la variable dependiente? ¿Cuál es la endógena? ¿Cuál es el instrumento? ¿Hay variables de control? ¿Están en las dos etapas?
+
+        \begin{respuesta}
+            La dependiente es \texttt{rent}, la endógena es \texttt{hsngval} y el instrumento es \texttt{faminc}. El control es \texttt{pcturban}. Va fuera del paréntesis y Stata lo incluye en las dos etapas.
+        \end{respuesta}
+
+        \item En la primera etapa, ¿el $F$ del encabezado es el del instrumento? Compárelo con el de \texttt{estat firststage} y verifique que este último es igual al $t^2$ de \texttt{faminc}.
+
+        \begin{respuesta}
+            No. El $F$ del encabezado (26.4) contrasta que todos los coeficientes son cero, incluido el del control. El relevante es el de \texttt{estat firststage} (50.9), que contrasta solo el instrumento. El $t$ de \texttt{faminc} es 7.13 y su cuadrado es 50.9. Coinciden porque hay un solo instrumento.
+        \end{respuesta}
+
+        \item Compare el coeficiente de MC2E con el de MCO.
+
+        \begin{respuesta}
+            Con MC2E, si la vivienda vale 1\,000 dólares más, el arriendo sube 3.2 dólares al mes. Con MCO sube 1.5, cerca de la mitad. Que MC2E sea el correcto depende de que el instrumento sea válido, y eso la salida de Stata no lo dice.
+
+            {\color{black}\tabla{Arriendo y valor de la vivienda}
+                {\input{output/tablas/p_mc2e.tex}}
+                {Errores estándar robustos entre paréntesis. Todas las regresiones incluyen constante. La última columna es la segunda etapa hecha a mano, con el \texttt{hsngval} predicho por la primera.}}
+        \end{respuesta}
+
+        \item (Opcional) Haga las dos etapas a mano y compare los errores estándar con los de \texttt{ivregress}.
+
+        \begin{respuesta}
+            El coeficiente es el mismo (0.00319), pero el error estándar es 0.00066 a mano y 0.00074 con \texttt{ivregress}. El correcto es el segundo, como vimos en el comente 1(d).
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \medskip
+    \textbf{RD.} La base \texttt{rdrobust\_senate} tiene elecciones al Senado de EE.UU. El resultado es el porcentaje de votos del partido en la elección siguiente (\texttt{vote}) y el puntaje es su margen de victoria en la anterior (\texttt{margin}). El corte es 0, y sobre él el partido ganó.
+
+{\linespread{1.1}\small
+\begin{verbatim}
+rdplot vote margin
+rdrobust vote margin
+gen x2 = -margin
+rdrobust vote x2
+rddensity margin
+\end{verbatim}
+}
+
+    \begin{enumerate}[resume]
+
+        \item Revise \texttt{help rdrobust}. Si no elegimos ninguna opción, ¿qué usa el comando? Ubique en la salida el $h$, las observaciones efectivas a cada lado, el kernel y el grado del polinomio.
+
+        \begin{respuesta}
+            Por defecto usa corte 0, kernel triangular, una recta a cada lado (grado 1) y el $h$ que minimiza el ECM. En la salida, $h$ es 17.754, con 360 observaciones efectivas a la izquierda y 323 a la derecha.
+        \end{respuesta}
+
+        \item ¿Cuál es el efecto? ¿Qué se reporta de la fila Conventional y qué de la fila Robust?
+
+        \begin{respuesta}
+            Ganar la elección aumenta en 7.41 puntos porcentuales los votos del partido en la siguiente. Ese efecto se lee en la fila Conventional. La fila Robust no trae coeficiente, solo el $p$-valor (0.000) y el intervalo de confianza ([4.09, 10.92]), que es lo que se recomienda reportar.
+
+            {\color{black}\tabla{Efecto de ganar la elección sobre los votos en la siguiente}
+                {\input{output/tablas/p_rd.tex}}
+                {Estimación con \texttt{rdrobust} y sus opciones por defecto. Error estándar convencional entre paréntesis.}}
+        \end{respuesta}
+
+        \item ¿Qué cambia al usar \texttt{x2} en vez de \texttt{margin}? ¿Por qué?
+
+        \begin{respuesta}
+            Solo cambia el signo. \texttt{rdrobust} siempre calcula derecha menos izquierda, y con \texttt{x2} los que ganaron quedan a la izquierda del corte. Cuando los tratados están bajo el corte, el efecto es el coeficiente con el signo cambiado.
+        \end{respuesta}
+
+        \item ¿Cuál es la hipótesis nula de \texttt{rddensity}? ¿Qué se concluye con el $p$-valor?
+
+        \begin{respuesta}
+            Que la densidad de \texttt{margin} es continua en el corte. El $p$-valor es 0.38, así que no se rechaza. No hay evidencia de manipulación, pero eso no demuestra que no exista, como vimos en el comente 1(h).
+        \end{respuesta}
+
+    \end{enumerate}
+
+    \item \textbf{Empírico propuesto 1. Instituciones y desarrollo.} Acemoglu, Johnson y Robinson (2001) estudian por qué unos países son mucho más ricos que otros. Proponen que una causa fundamental son las instituciones, por ejemplo, qué tan protegida está la propiedad privada. Por esta agenda recibieron el Premio Nobel de Economía en 2024.
 
     El problema es que no basta con comparar países con buenas y malas instituciones. Los países ricos pueden pagar mejores instituciones (causalidad simultánea), y hay otros factores que afectan a ambas cosas (variables omitidas). En los dos casos hay endogeneidad. Por eso los autores usan como instrumento la mortalidad que enfrentaban los colonos europeos. Donde morían pocos, los colonos se quedaron a vivir y crearon instituciones que protegían la propiedad, mientras que en los lugares donde morían muchos armaron instituciones para extraer recursos. Según los autores, esas instituciones persistieron hasta hoy.
 
@@ -250,7 +340,7 @@
 
     \end{enumerate}
 
-    \item \textbf{Empírico 2. El CAE y la universidad.} Bucarey, Contreras y Muñoz (2020) estudian si a un estudiante le conviene endeudarse con el CAE para ir a la universidad. La condición para acceder al CAE en esos años era promediar al menos 475 puntos entre las PSU de matemáticas y lenguaje. Con ese puntaje se podía usar en una universidad, un IP o un CFT. Quienes no llegaban a 475, pero tenían un NEM sobre 5.27, podían usarlo solo en un IP o CFT.
+    \item \textbf{Empírico propuesto 2. El CAE y la universidad.} Bucarey, Contreras y Muñoz (2020) estudian si a un estudiante le conviene endeudarse con el CAE para ir a la universidad. La condición para acceder al CAE en esos años era promediar al menos 475 puntos entre las PSU de matemáticas y lenguaje. Con ese puntaje se podía usar en una universidad, un IP o un CFT. Quienes no llegaban a 475, pero tenían un NEM sobre 5.27, podían usarlo solo en un IP o CFT.
 
     La muestra son estudiantes que egresaron del colegio en 2007 y 2008, dieron la PSU y completaron el FUAS, el formulario con que se postula al CAE y a las becas. Se les sigue hasta nueve años después de egresar.
 
