@@ -6,7 +6,7 @@
 
 \begin{document}
 
-\encabezado{STA 633: Econometría Aplicada I}{Ayudantía 2}{}
+\encabezado{ENSTA633: Econometría Aplicada I}{Ayudantía 2}{}
 
 \begin{enumerate}
 
@@ -52,7 +52,7 @@
 
             Pensemos en un sorteo de becas para un curso de capacitación. Ganar la beca es el instrumento y hacer el curso es el tratamiento. No todos reaccionan igual al sorteo, y los tipos salen de dos preguntas. ¿Haría el curso si gana la beca? ¿Y si no la gana?
 
-            {\color{black}\tabla{Tabla 1. Cuatro tipos de personas}
+            {\color{black}\tabla{Cuatro tipos de personas}
                 {\input{output/tablas/c_tipos.tex}}
                 {Los defiers están tachados porque monotonicidad supone que no existen.}}
 
@@ -71,7 +71,7 @@
             El error estándar puede quedar mal en ambas direcciones. Por eso conviene estimar todo en un solo paso con \texttt{ivregress 2sls}, que usa los residuos correctos.
         \end{respuesta}
 
-        \item Defina qué es un kernel y explique cómo cambia la estimación del efecto en una RD según cuál se use. ¿Por qué se dice que este método es semiparamétrico?
+        \item Defina qué es un kernel y explique cómo cambia la estimación del efecto en una RD según cuál se use. ¿Por qué se dice que la estimación es local?
 
         \begin{respuesta}
             Un kernel es una función que le da un peso a cada observación según qué tan lejos está del corte $c$. El ancho de banda $h$ decide quiénes entran en la estimación, y el kernel decide cuánto cuenta cada uno. Dos de los más usados son:
@@ -80,13 +80,13 @@
                 \item Triangular. El peso es máximo en el corte y baja en línea recta hasta llegar a cero a distancia $h$. Con $h=10$, un hogar a 2 puntos del corte pesa 0.8 y uno a 8 puntos pesa 0.2.
             \end{itemize}
 
-            La diferencia entre paramétrico y no paramétrico está en si imponemos una forma o dejamos que los datos la muestren. Un método paramétrico supone de antemano la forma de la relación entre $X$ e $Y$, por ejemplo una recta para toda la muestra, y solo estima sus parámetros. Uno no paramétrico no supone esa forma, la estima a partir de los datos.
+            La estimación es local porque solo usa las observaciones a menos de $h$ del corte. Impone una recta a cada lado, pero solo ahí, y para el resto de los valores de $X$ no supone nada. Por eso el efecto que se obtiene es el de los hogares en el corte, y no necesariamente el de los que están lejos.
 
-            La RD tiene algo de ambos. Impone una recta a cada lado, pero solo cerca del corte. Para el resto de los valores de $X$ no supone nada.
+            Como no impone una forma para toda la muestra, la regresión local se suele llamar no paramétrica. La diferencia entre paramétrico y no paramétrico está en si imponemos una forma o dejamos que los datos la muestren. Un método paramétrico supone de antemano la forma de la relación entre $X$ e $Y$, por ejemplo una recta para toda la muestra, y solo estima sus parámetros. Uno no paramétrico no supone esa forma, la estima a partir de los datos.
 
             La misma diferencia se ve al pasar de un histograma a una densidad. Si imponemos una normal, la curva tiene un solo peak aunque los datos tengan dos. Con un kernel no imponemos la forma. En cada punto se cuentan los hogares cercanos, ponderados según su distancia, y la curva sigue a los datos. El uniforme da una curva más dentada, porque cada hogar entra o sale de golpe, y el triangular una más suave.
 
-            {\color{black}\tabla{Figura 1. Del histograma a la densidad}
+            {\color{black}\tabla{Del histograma a la densidad}
                 {\input{output/figuras/f1_kernel.tex}}
                 {Datos simulados, 200 hogares. Los dos kernels usan $h=8$. Las barras son el mismo histograma en los cuatro gráficos.}}
         \end{respuesta}
@@ -145,9 +145,9 @@
 
     La muestra son 64 excolonias. El resultado $Y$ es el logaritmo del PIB per cápita en 1995. El tratamiento $T$ es un índice de protección contra la expropiación, de 0 a 10, donde más es mejor. El instrumento $Z$ es el logaritmo de la mortalidad de los colonos.
 
-    \tabla{Tabla 2. Efecto de las instituciones sobre el PIB per cápita}
+    \tabla{Tabla 1. Efecto de las instituciones sobre el PIB per cápita}
         {\input{output/tablas/e1_ajr.tex}}
-        {Fuente: Acemoglu, Johnson y Robinson (2001), Tabla 4, columnas 1, 2, 3 y 7. Errores estándar entre paréntesis. La columna (3) excluye a Estados Unidos, Canadá, Australia y Nueva Zelanda. El $F$ no aparece en el paper. Se calcula como el cuadrado del coeficiente de la primera etapa dividido por su error estándar.}
+        {Fuente: Acemoglu, Johnson y Robinson (2001), Tabla 4, columnas 1, 2, 3 y 7. Errores estándar entre paréntesis. La columna (3) excluye a Estados Unidos, Canadá, Australia y Nueva Zelanda. El $F$ no aparece en el paper. Como hay un solo instrumento, se calcula como el cuadrado del cociente entre el coeficiente de la primera etapa y su error estándar ($t^2$). Es aproximado, porque el coeficiente y el error están redondeados.}
 
     \begin{enumerate}
 
@@ -166,9 +166,11 @@
         \item ¿Se cumple el supuesto de relevancia? Use la primera etapa de las cuatro columnas.
 
         \begin{respuesta}
-            En la columna (1) sí. La mortalidad predice las instituciones con el signo esperado y explica 27\,\% de su variación, con un $F$ de 22 que supera la regla de 10.
+            Con la regla de $F>10$, en la columna (1) sí. La mortalidad predice las instituciones con el signo esperado y explica 27\,\% de su variación, con un $F$ de 22.
 
             En las otras columnas ya no es tan claro. El $F$ baja a 13.3 al controlar por latitud, a 9.0 sin Estados Unidos, Canadá, Australia y Nueva Zelanda, y a 6.4 al comparar países de un mismo continente. Esto último pasa porque parte de la relación viene de diferencias entre continentes, y dentro de cada uno queda menos variación para estimar el efecto.
+
+            Lee et al. (2022) son más exigentes y piden un $F$ sobre 104.7 para que el test $t$ usual al 5\,\% sea válido. Con ese criterio no pasa ninguna columna, ni siquiera la (1).
         \end{respuesta}
 
         \item ¿Qué tendría que ocurrir para que la mortalidad de los colonos sea un instrumento exógeno y cumpla exclusión? Dé un ejemplo en que no se cumpla.
@@ -190,16 +192,16 @@
         \item Los datos no son comparables entre sí. La mayoría de las tasas son de soldados, algunos en cuarteles y otros en campaña, donde según Albouy las enfermedades mataban mucho más. En unos pocos países son de trabajadores africanos trasladados a la fuerza. Y las tasas de campaña se usaron más en países que hoy son pobres y tienen peores instituciones.
     \end{itemize}
 
-    \tabla{Tabla 3. Primera etapa al corregir los datos de mortalidad}
+    \tabla{Tabla 2. Primera etapa al corregir los datos de mortalidad}
         {\input{output/tablas/e1_albouy.tex}}
-        {Fuente: Albouy (2012), Tabla 2, paneles A a D, columnas 1 y 4. Efecto de la mortalidad (en logaritmo) en el índice de protección. Errores estándar robustos entre paréntesis, con cluster por tasa de mortalidad compartida en las filas de 64 países. Tipo de dato son dos indicadores, soldados en campaña y trabajadores. El $F$ se calcula igual que en la Tabla 2.}
+        {Fuente: Albouy (2012), Tabla 2, paneles A a D, columnas 1 y 4. Efecto de la mortalidad (en logaritmo) en el índice de protección. Errores estándar robustos entre paréntesis, con cluster por tasa de mortalidad compartida en las filas de 64 países. Tipo de dato son dos indicadores, soldados en campaña y trabajadores. El $F$ se calcula igual que en la Tabla 1.}
 
     \begin{enumerate}[resume]
 
-        \item Los autores originales reconocen que la mortalidad está medida con error, pero dicen que eso no invalida el instrumento. ¿Cuándo tienen razón? ¿Por qué Albouy dice que este no es el caso?
+        \item Hay error de medición cuando el dato que observamos es distinto del valor verdadero. Los autores originales reconocen que la mortalidad está medida con error, pero dicen que eso no invalida el instrumento. ¿Cuándo tienen razón? ¿Por qué Albouy dice que este no es el caso?
 
         \begin{respuesta}
-            Hay error de medición cuando el dato que observamos es distinto del valor verdadero. Si el error es al azar, es decir, no está relacionado con el valor verdadero, con las otras variables ni con $u$, su efecto depende de dónde esté.
+            Si el error es al azar, es decir, no está relacionado con el valor verdadero, con las otras variables ni con $u$, su efecto depende de dónde esté.
             \begin{itemize}
                 \item Primera etapa: $T = \pi_0 + \pi_1 Z + \eta$
                 \item Segunda etapa: $Y = \alpha + \tau \hat T + u$
@@ -212,12 +214,20 @@
                 \item Si está en $Z$, el instrumento, acerca $\pi_1$ a cero y debilita la primera etapa, pero MC2E sigue siendo consistente.
             \end{itemize}
 
+            Para ver lo último, sea $Z^* = Z + e$ la mortalidad observada, donde $e$ es el error. Si es al azar, $\Cov(e,T)=\Cov(e,Y)=0$, y las covarianzas no cambian:
+            \[ \Cov(Z^*,T) = \Cov(Z,T), \qquad \Cov(Z^*,Y) = \Cov(Z,Y) \]
+            La varianza del instrumento sí aumenta, y por eso el coeficiente de la primera etapa se acerca a cero:
+            \[ \frac{\Cov(Z^*,T)}{\Var(Z^*)} = \pi_1\,\frac{\Var(Z)}{\Var(Z)+\Var(e)} \]
+            La forma reducida se achica en la misma proporción. Al dividir una por la otra, esa proporción se cancela:
+            \[ \hat\tau_{IV} \xrightarrow{\;p\;} \frac{\Cov(Z^*,Y)}{\Cov(Z^*,T)} = \frac{\Cov(Z,Y)}{\Cov(Z,T)} = \tau \]
+
             La mortalidad es el instrumento, así que los autores tienen razón si su error es al azar.
 
-            Albouy dice que no lo es. Los datos de campaña inflan la mortalidad, y se usaron más en países pobres y con peores instituciones. Eso hace que la primera etapa parezca más fuerte de lo que es. Además, el error queda relacionado con otros determinantes del PIB y falla la exogeneidad.
+            Albouy dice que no lo es. Los datos de campaña inflan la mortalidad, y se usaron más en países pobres y con peores instituciones, es decir, $e$ es más alto donde $T$ es más bajo. Eso hace que la primera etapa parezca más fuerte de lo que es. Además, el error queda relacionado con otros determinantes del PIB, $\Cov(e,u)\neq 0$, y falla la exogeneidad:
+            \[ \hat\tau_{IV} \xrightarrow{\;p\;} \tau + \frac{\Cov(e,u)}{\Cov(Z^*,T)} \]
         \end{respuesta}
 
-        \item Según la Tabla 3, ¿tiene razón Albouy en que la primera etapa no es robusta? ¿Se puede concluir que las instituciones no importan para el desarrollo?
+        \item Según la Tabla 2, ¿tiene razón Albouy en que la primera etapa no es robusta? ¿Se puede concluir que las instituciones no importan para el desarrollo?
 
         \begin{respuesta}
             Albouy tiene buenos argumentos sobre la primera etapa, aunque no son definitivos. A su favor:
@@ -246,15 +256,15 @@
 
     El puntaje $X$ es el promedio de matemáticas y lenguaje en el primer intento, y el corte es $c=475$. El tratamiento $T$ vale 1 si el estudiante usó alguna vez el CAE en una universidad.
 
-    La Figura 2 muestra el uso del CAE y el salario en torno al corte.
+    La Figura 1 muestra el uso del CAE y el salario en torno al corte.
 
-    \tabla{Figura 2. Uso del CAE y salario según el puntaje}
+    \tabla{Figura 1. Uso del CAE y salario según el puntaje}
         {\input{output/figuras/f2_cae.tex}}
         {Fuente: puntos extraídos de las Figuras 3B y 11 de Bucarey, Contreras y Muñoz (2020), versión preliminar. Cada punto es un promedio en intervalos de 10 puntos de puntaje (izquierda) y 2 puntos (derecha). La línea punteada es el corte. Las curvas de la derecha son el ajuste local de los autores. El uso del CAE incluye solo a quienes completaron el FUAS, y el salario, solo a quienes trabajan. El eje del salario no parte en cero.}
 
     \begin{enumerate}
 
-        \item Bajo el corte, un 23\,\% de los estudiantes usó alguna vez el CAE en una universidad. ¿El diseño es sharp o fuzzy?
+        \item Justo bajo el corte, un 23\,\% de los estudiantes usó alguna vez el CAE en una universidad. ¿El diseño es sharp o fuzzy?
 
         \begin{respuesta}
             Es fuzzy. Si fuera sharp, nadie bajo el corte usaría el CAE y todos los que lo superan lo usarían. Acá la probabilidad salta en 475, pero no de 0 a 1. Algunos estudiantes bajo el corte igual lo usan, porque repiten la PSU o lo piden desde segundo año, y muchos de los que superan el corte no lo usan.
@@ -284,7 +294,7 @@
         \item Para usar $Z$ como instrumento se necesitan además relevancia y exclusión. ¿Se cumplen?
 
         \begin{respuesta}
-            La relevancia se cumple. En la Figura 2 se ve que el uso del CAE salta en el corte.
+            La relevancia se cumple. En la Figura 1 se ve que el uso del CAE salta en el corte.
 
             La exclusión no se puede comprobar con los datos. Exige que superar los 475 puntos afecte el salario solo porque permite usar el CAE en una universidad. Si las becas para la universidad también partieran en 475, no se podría separar el efecto del CAE del efecto de la beca. Con las becas ese problema no existe, porque pedían 550 puntos.
 
@@ -307,11 +317,11 @@
 
     \begin{enumerate}
 
-        \item Considera el modelo $Y = \alpha + \tau T + u$ y un instrumento $Z$ con $\Cov(Z,T)\neq 0$.
+        \item Considere el modelo $Y = \alpha + \tau T + u$ y un instrumento $Z$ con $\Cov(Z,T)\neq 0$.
         \begin{enumerate}[label=\arabic*.]
-            \item Supón que $\Cov(Z,u)=0$. Reemplaza $Y$ en $\Cov(Z,Y)$ y muestra que $\tau = \Cov(Z,Y)/\Cov(Z,T)$. Indica dónde usas cada supuesto.
-            \item Escribe el estimador de IV con covarianzas muestrales y muestra que converge en probabilidad a $\tau$.
-            \item Ahora supón que $\Cov(Z,u)\neq 0$. Muestra a qué converge el estimador y llega a la expresión del comente (a).
+            \item Suponga que $\Cov(Z,u)=0$. Reemplace $Y$ en $\Cov(Z,Y)$ y muestre que $\tau = \Cov(Z,Y)/\Cov(Z,T)$. Indique dónde usa cada supuesto.
+            \item Escriba el estimador de IV con covarianzas muestrales y muestre que converge en probabilidad a $\tau$.
+            \item Ahora suponga que $\Cov(Z,u)\neq 0$. Muestre a qué converge el estimador y explique por qué es inconsistente.
         \end{enumerate}
 
         \begin{respuesta}
@@ -344,10 +354,10 @@
             \end{enumerate}
         \end{respuesta}
 
-        \item Considera el modelo $Y = \alpha + \tau T + u$ con $\Cov(T,u)=0$, de modo que MCO es consistente si no hay error de medición. Sea $e$ un error de medición al azar, con media cero y no correlacionado con $T$ ni con $u$.
+        \item Considere el modelo $Y = \alpha + \tau T + u$ con $\Cov(T,u)=0$, de modo que MCO es consistente si no hay error de medición. Sea $e$ un error de medición al azar, con media cero y no correlacionado con $T$ ni con $u$.
         \begin{enumerate}[label=\arabic*.]
-            \item Supón que en vez de $Y$ observas $Y^* = Y + e$. Muestra que MCO de $Y^*$ sobre $T$ converge a $\tau$. ¿Qué pasa con los errores estándar?
-            \item Supón que en vez de $T$ observas $T^* = T + e$. Muestra a qué converge MCO de $Y$ sobre $T^*$ y explica por qué el coeficiente se acerca a cero.
+            \item Suponga que en vez de $Y$ observa $Y^* = Y + e$. Muestre que MCO de $Y^*$ sobre $T$ converge a $\tau$. ¿Qué pasa con los errores estándar?
+            \item Suponga que en vez de $T$ observa $T^* = T + e$. Muestre a qué converge MCO de $Y$ sobre $T^*$ y explique por qué el coeficiente se acerca a cero.
         \end{enumerate}
 
         \begin{respuesta}
