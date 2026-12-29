@@ -16,19 +16,21 @@ capture which lpdensity
 if _rc ssc install lpdensity
 
 
-* a) MC2E ----------------------------------------------------------------------
+* ==============================================================================
+* a) MC2E
+* ==============================================================================
 * pregunta: ¿cuánto sube el arriendo cuando sube el valor de la vivienda?
 * datos: 50 estados de EE.UU.
 *   Y = rent (arriendo)           T = hsngval (valor de la vivienda)
 *   Z = faminc (ingreso)          control = pcturban (% urbano)
 
 
-* 1. abrir los datos y ver promedios, mínimos y máximos
+* MC2E, paso 1. abrir los datos y ver promedios, mínimos y máximos -------------
 webuse hsng2, clear
 summarize rent hsngval faminc pcturban
 
 
-* 2. estimar por MC2E
+* MC2E, paso 2. estimar por MC2E -----------------------------------------------
 * se escribe: ivregress 2sls Y control (T = Z)
 * first muestra la primera etapa y vce(robust) usa errores robustos
 help ivregress
@@ -42,7 +44,7 @@ ivregress 2sls rent pcturban (hsngval = faminc), first vce(robust)
 * pcturban está en las dos, porque el control va en ambas etapas
 
 
-* 3. ver si el instrumento es fuerte
+* MC2E, paso 3. ver si el instrumento es fuerte --------------------------------
 estat firststage
 
 * F = 50.9, mayor que 10
@@ -50,7 +52,7 @@ estat firststage
 *   pcturban juntos, y acá interesa solo el instrumento
 
 
-* 4. comprobar que ese F es el t de faminc al cuadrado
+* MC2E, paso 4. comprobar que ese F es el t de faminc al cuadrado --------------
 * _b[faminc] es el coeficiente y _se[faminc] su error estándar
 regress hsngval faminc pcturban, vce(robust)
 display (_b[faminc]/_se[faminc])^2
@@ -58,13 +60,13 @@ display (_b[faminc]/_se[faminc])^2
 * da 50.9, igual que en el paso 3. coinciden porque hay un solo instrumento
 
 
-* 5. comparar con MCO
+* MC2E, paso 5. comparar con MCO -----------------------------------------------
 regress rent hsngval pcturban, vce(robust)
 
 * hsngval = 0.0015, cerca de la mitad que con MC2E (0.0032)
 
 
-* 6. opcional: hacer MC2E a mano, como en el comente 1(d)
+* MC2E, paso 6. opcional: hacer MC2E a mano, como en el comente 1(d) -----------
 * predict guarda el hsngval que predice la primera etapa
 regress hsngval faminc pcturban, vce(robust)
 capture drop hsngval_hat
@@ -76,14 +78,16 @@ regress rent hsngval_hat pcturban, vce(robust)
 *   el de ivregress
 
 
-* b) RD ------------------------------------------------------------------------
+* ==============================================================================
+* b) RD
+* ==============================================================================
 * pregunta: ¿ganar una elección ayuda al partido en la siguiente?
 * datos: elecciones al Senado de EE.UU.
 *   Y = vote (% de votos en la elección siguiente)
 *   X = margin (margen de victoria en la anterior). corte en 0: sobre 0 ganó
 
 
-* 7. bajar los datos y abrirlos
+* RD, paso 1. bajar los datos y abrirlos ---------------------------------------
 net get rdrobust, from("https://raw.githubusercontent.com/rdpackages/rdrobust/master/stata") replace
 use rdrobust_senate.dta, clear
 
@@ -91,14 +95,14 @@ use rdrobust_senate.dta, clear
 * use "https://raw.githubusercontent.com/rdpackages/rdrobust/master/stata/rdrobust_senate.dta", clear
 
 
-* 8. graficar, siempre antes de estimar
+* RD, paso 2. graficar, siempre antes de estimar -------------------------------
 rdplot vote margin
 
 * cada punto es el promedio de vote en un intervalo de margin
 * el salto entre las dos curvas en 0 es lo que queremos estimar
 
 
-* 9. estimar el salto
+* RD, paso 3. estimar el salto -------------------------------------------------
 * se escribe: rdrobust Y X
 help rdrobust
 rdrobust vote margin
@@ -115,7 +119,7 @@ rdrobust vote margin
 * se reporta el efecto de Conventional con el p-valor y el intervalo de Robust
 
 
-* 10. cambiar una opción a la vez y comparar con el paso 9
+* RD, paso 4. cambiar una opción a la vez y comparar con el paso 3 -------------
 rdrobust vote margin, h(10)
 rdrobust vote margin, kernel(uniform)
 rdrobust vote margin, p(2)
@@ -126,7 +130,7 @@ rdrobust vote margin, p(2)
 * si el corte no fuera 0, se agrega c(), por ejemplo c(475)
 
 
-* 11. ver qué pasa con el signo
+* RD, paso 5. ver qué pasa con el signo ----------------------------------------
 * x2 es margin al revés, así que los que ganaron quedan a la izquierda
 capture drop x2
 gen x2 = -margin
@@ -137,7 +141,7 @@ rdrobust vote x2
 *   izquierda del corte, hay que cambiarle el signo
 
 
-* 12. test de densidad: ver si hay manipulación
+* RD, paso 6. test de densidad: ver si hay manipulación ------------------------
 * H0: la densidad de margin es continua en el corte
 rddensity margin, plot graph_opt(xline(0, lpattern(dash)) legend(off) xtitle("margin"))
 
