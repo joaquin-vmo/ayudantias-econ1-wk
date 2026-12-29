@@ -1,172 +1,145 @@
 * Econometría Aplicada I - Ayudantía 2
 * Joaquín Martínez
-* práctica: leer las salidas de Stata de MC2E y RD
+* práctica en Stata: MC2E y RD
 *
-* cómo usarlo: correr un paso a la vez. seleccionar las líneas del paso y
-* apretar Ctrl+D (en Mac, Cmd+Shift+D). no hay que cambiar nada para que corra.
-* las líneas que parten con * son comentarios y Stata no las ejecuta.
-* se necesita internet y Stata 16 o más nuevo.
+* se corre un paso a la vez: seleccionar las líneas y apretar Ctrl+D (Mac: Cmd+Shift+D)
 
 clear all
 set more off
 
-
-* paso 0. instalar los paquetes de RD (solo los instala si faltan) -------------
-
+* instala los paquetes de RD si faltan (necesita internet)
 capture which rdrobust
 if _rc ssc install rdrobust
-
 capture which rddensity
 if _rc ssc install rddensity
-
 capture which lpdensity
 if _rc ssc install lpdensity
 
 
 * a) MC2E ----------------------------------------------------------------------
-* datos de 50 estados de EE.UU.
-*   Y          rent       arriendo mensual, dólares
-*   T          hsngval    valor de la vivienda, dólares
-*   Z          faminc     ingreso familiar, dólares
-*   control    pcturban   % de población urbana
+* pregunta: ¿cuánto sube el arriendo cuando sube el valor de la vivienda?
+* datos: 50 estados de EE.UU.
+*   Y = rent (arriendo)           T = hsngval (valor de la vivienda)
+*   Z = faminc (ingreso)          control = pcturban (% urbano)
 
 
-* paso 1. abrir los datos y mirarlos
-
+* 1. abrir los datos y ver promedios, mínimos y máximos
 webuse hsng2, clear
-describe rent hsngval faminc pcturban
 summarize rent hsngval faminc pcturban
 
 
-* paso 2. ver en la ayuda cómo se escribe el modelo
-
+* 2. estimar por MC2E
+* se escribe: ivregress 2sls Y control (T = Z)
+* first muestra la primera etapa y vce(robust) usa errores robustos
 help ivregress
-
-* la forma general es
-*   ivregress 2sls Y controles (T = Z), opciones
-* el control va fuera del paréntesis y Stata lo incluye en las dos etapas
-
-
-* paso 3. estimar por MC2E y mostrar la primera etapa
-
 ivregress 2sls rent pcturban (hsngval = faminc), first vce(robust)
 
-* mirar primero la tabla de arriba (primera etapa) y después la de abajo (MC2E)
-*   primera etapa, faminc     3.184  (0.446)
-*   F del encabezado          26.4
-*   MC2E, hsngval             0.0032 (0.0007)
-*
-* para modificar: con otra base, cambiar los nombres de las variables.
-* para agregar un control, escribirlo al lado de pcturban
+* salen dos tablas
+* la primera es la primera etapa. faminc = 3.18: con 1 dólar más de ingreso,
+*   la vivienda vale 3.18 dólares más
+* la segunda es MC2E. hsngval = 0.0032: si la vivienda vale 1000 dólares más,
+*   el arriendo sube 3.2 dólares al mes
+* pcturban está en las dos, porque el control va en ambas etapas
 
 
-* paso 4. el F del instrumento
-
-* el F del encabezado contrasta faminc y pcturban a la vez. el que importa es este
-
+* 3. ver si el instrumento es fuerte
 estat firststage
 
-*   F del instrumento         50.9
+* F = 50.9, mayor que 10
+* no es el F de 26.4 que sale sobre la primera etapa. ese contrasta faminc y
+*   pcturban juntos, y acá interesa solo el instrumento
 
 
-* paso 5. verificar que ese F es el t de faminc al cuadrado
-
+* 4. comprobar que ese F es el t de faminc al cuadrado
+* _b[faminc] es el coeficiente y _se[faminc] su error estándar
 regress hsngval faminc pcturban, vce(robust)
 display (_b[faminc]/_se[faminc])^2
 
-*   t = 7.13 y t^2 = 50.9
-* esto vale porque hay un solo instrumento
+* da 50.9, igual que en el paso 3. coinciden porque hay un solo instrumento
 
 
-* paso 6. comparar con MCO
-
+* 5. comparar con MCO
 regress rent hsngval pcturban, vce(robust)
 
-*   MCO, hsngval              0.0015 (0.0005), cerca de la mitad de MC2E
+* hsngval = 0.0015, cerca de la mitad que con MC2E (0.0032)
 
 
-* paso 7 (opcional). las dos etapas a mano, como en el comente 1(d)
-
+* 6. opcional: hacer MC2E a mano, como en el comente 1(d)
+* predict guarda el hsngval que predice la primera etapa
 regress hsngval faminc pcturban, vce(robust)
+capture drop hsngval_hat
 predict hsngval_hat, xb
 regress rent hsngval_hat pcturban, vce(robust)
 
-*   coeficiente               0.0032, igual que en el paso 3
-*   error estándar            0.00066, y en el paso 3 es 0.00074
-* si se corre dos veces, predict avisa que hsngval_hat ya existe.
-* se arregla con: drop hsngval_hat
+* el coeficiente es el mismo del paso 2 (0.0032)
+* el error estándar no: 0.00066 a mano y 0.00074 con ivregress. el correcto es
+*   el de ivregress
 
 
 * b) RD ------------------------------------------------------------------------
-* elecciones al Senado de EE.UU.
-*   Y          vote       % de votos del partido en la elección siguiente
-*   X          margin     margen de victoria en la elección anterior
-*   corte      0          sobre 0 el partido ganó
+* pregunta: ¿ganar una elección ayuda al partido en la siguiente?
+* datos: elecciones al Senado de EE.UU.
+*   Y = vote (% de votos en la elección siguiente)
+*   X = margin (margen de victoria en la anterior). corte en 0: sobre 0 ganó
 
 
-* paso 8. bajar la base que viene con rdrobust y abrirla
-
+* 7. bajar los datos y abrirlos
 net get rdrobust, from("https://raw.githubusercontent.com/rdpackages/rdrobust/master/stata") replace
 use rdrobust_senate.dta, clear
-summarize vote margin
 
-* si net get falla (por ejemplo, porque la carpeta no permite guardar), usar
+* si da error, borrar el * de la línea siguiente y correrla
 * use "https://raw.githubusercontent.com/rdpackages/rdrobust/master/stata/rdrobust_senate.dta", clear
 
 
-* paso 9. el gráfico, siempre primero
-
+* 8. graficar, siempre antes de estimar
 rdplot vote margin
 
-* para modificar: con nbins(10) hay 10 intervalos a cada lado
-* rdplot vote margin, nbins(10)
+* cada punto es el promedio de vote en un intervalo de margin
+* el salto entre las dos curvas en 0 es lo que queremos estimar
 
 
-* paso 10. ver en la ayuda las opciones y qué elige el comando por defecto
-
+* 9. estimar el salto
+* se escribe: rdrobust Y X
 help rdrobust
-
-*   c()         corte, por defecto 0
-*   h()         ancho de banda, por defecto el óptimo (minimiza el ECM)
-*   kernel()    por defecto triangular
-*   p()         grado del polinomio, por defecto 1 (una recta)
-
-
-* paso 11. estimar el efecto
-
 rdrobust vote margin
 
-* dónde mirar en la salida
-*   BW est. (h)               17.754
-*   Eff. Number of obs.       360 a la izquierda y 323 a la derecha
-*   Kernel                    Triangular
-*   Order est. (p)            1
-*   fila Conventional         7.41 (1.46), este es el efecto
-*   fila Robust               p-valor 0.000, intervalo [4.09, 10.92]
-*
-* para modificar: probar una opción a la vez y comparar
-* rdrobust vote margin, h(10)
-* rdrobust vote margin, kernel(uniform)
-* rdrobust vote margin, p(2)
-* con otra base: rdrobust Y X, c(corte)
+* qué eligió el comando por nosotros
+*   corte                       0
+*   Kernel                      Triangular
+*   Order est. (p)              1, una recta a cada lado
+*   BW est. (h)                 17.754, el que minimiza el ECM
+*   Eff. Number of obs.         360 a la izquierda y 323 a la derecha
+* el resultado
+*   Conventional                7.41: ganar suma 7.41 puntos de votos
+*   Robust                      p-valor 0.000 e intervalo [4.09, 10.92]
+* se reporta el efecto de Conventional con el p-valor y el intervalo de Robust
 
 
-* paso 12. el signo
+* 10. cambiar una opción a la vez y comparar con el paso 9
+rdrobust vote margin, h(10)
+rdrobust vote margin, kernel(uniform)
+rdrobust vote margin, p(2)
 
-* rdrobust siempre calcula derecha menos izquierda.
-* con x2 = -margin, los que ganaron quedan a la izquierda del corte
+* h() es el ancho de banda, kernel() los pesos y p() el grado del polinomio
+* Conventional da 7.98, 7.20 y 8.05. cambia poco, así que el resultado no depende
+*   de una sola opción
+* si el corte no fuera 0, se agrega c(), por ejemplo c(475)
 
+
+* 11. ver qué pasa con el signo
+* x2 es margin al revés, así que los que ganaron quedan a la izquierda
 capture drop x2
 gen x2 = -margin
 rdrobust vote x2
 
-*   fila Conventional         -7.41, mismo tamaño y signo contrario
+* da -7.41: mismo tamaño y signo contrario
+* rdrobust siempre calcula derecha menos izquierda. si los tratados están a la
+*   izquierda del corte, hay que cambiarle el signo
 
 
-* paso 13. test de densidad
-
+* 12. test de densidad: ver si hay manipulación
 * H0: la densidad de margin es continua en el corte
-
 rddensity margin, plot graph_opt(xline(0, lpattern(dash)) legend(off) xtitle("margin"))
 
-*   p-valor (fila Robust)     0.38, no se rechaza H0
+* p-valor = 0.38 en la fila Robust. no se rechaza H0
+* no hay evidencia de manipulación, pero eso no demuestra que no exista
